@@ -118,18 +118,33 @@
     <!-- 在<head>中添加以下脚本 -->
     <script>
         // 页面加载时检查登录状态（通过访问一个需要登录的接口）
+        // 修改index.html中的检查登录脚本
         async function checkLogin() {
             try {
-                const response = await fetch('/api/words', {
-                    credentials: 'include' // 携带会话信息
+                const response = await fetch('/api/user', {
+                    credentials: 'include'
                 });
                 if (!response.ok) {
-                    // 未登录，跳转到登录页
                     window.location.href = '/login.html';
+                    return false;
                 }
+
+                // 检查是否有bookId参数
+                const bookId = getBookIdFromUrl();
+                if (!bookId) {
+                    window.location.href = '/home.html';
+                    return false;
+                }
+                return true;
             } catch (err) {
                 console.error('检查登录状态失败：', err);
+                return false;
             }
+        }
+
+        function getBookIdFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('bookId');
         }
         // 页面加载完成后执行检查
         window.onload = checkLogin;

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>选择单词书 - 单词记忆</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin: 20px 0 30px;
+            color: #333;
+        }
+        .book-list {
+            display: grid;
+            gap: 15px;
+        }
+        .book-item {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .book-item:hover {
+            transform: translateY(-3px);
+        }
+        .book-item h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .book-item p {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+    <script>
+        // 检查登录状态
+        async function checkLogin() {
+            try {
+                const response = await fetch('/api/user', {
+                    credentials: 'include'
+                });
+                if (!response.ok) {
+                    window.location.href = '/login.html';
+                }
+            } catch (err) {
+                console.error('检查登录状态失败：', err);
+            }
+        }
+
+        // 获取单词书列表
+        async function loadBooks() {
+            try {
+                const response = await fetch('/api/books', { credentials: 'include' });
+                const books = await response.json();
+
+                const bookList = document.querySelector('.book-list');
+                bookList.innerHTML = books.map(book => `
+                 <div class="book-item" onclick="selectBook('${book.bookId}')">
+                    <!-- 显示封面图（如果有） -->
+                    ${book.coverUrl ? `<img src="${book.coverUrl}" alt="${book.title}" style="width:100%;border-radius:4px;margin-bottom:10px;">` : ''}
+                    <h2>${book.title}</h2> <!-- 原book.name改为book.title -->
+                    <p>单词数量：${book.wordCount || 0}</p> <!-- 使用book表自带的wordCount -->
+                    <!-- 移除description（表中无此字段） -->
+                </div>
+            `).join('');
+            } catch (err) {
+                console.error('获取单词书失败：', err);
+                alert('加载单词书失败，请重试');
+            }
+        }
+
+        // 选择单词书，跳转到学习页面
+        function selectBook(bookId) {
+            window.location.href = `/index.html?bookId=${bookId}`;
+        }
+
+        window.onload = () => {
+            checkLogin().then(() => {
+                loadBooks();
+            });
+        };
+    </script>
+</head>
+<body>
+<div class="container">
+    <h1>选择单词书</h1>
+    <div class="book-list">
+        <!-- 单词书列表将通过JS动态生成 -->
+        <p>加载中...</p>
+    </div>
+</div>
+</body>
+</html>

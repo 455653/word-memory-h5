@@ -180,8 +180,21 @@ document.getElementById('rememberBtn').addEventListener('click', async () => {
         alert('网络错误，请重试');
     }
 });
-fetch('/api/words', {
-    credentials: 'include' // 携带会话cookie，必须添加
+
+
+
+// 修改获取单词数据的部分，添加bookId参数
+let currentBookId = null;
+
+// 从URL获取bookId参数
+function getBookIdFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('bookId');
+}
+
+// 修改fetch请求，添加bookId参数
+fetch('/api/words' + (currentBookId ? `?bookId=${currentBookId}` : ''), {
+    credentials: 'include'
 })
     .then(res => res.json())
     .then(data => {
@@ -192,3 +205,12 @@ fetch('/api/words', {
         console.error('获取单词数据失败：', err);
         document.getElementById('wordContent').innerText = '数据加载失败，请刷新页面';
     });
+
+// 在页面加载时获取bookId
+window.onload = function() {
+    currentBookId = getBookIdFromUrl();
+    if (!currentBookId) {
+        // 如果没有bookId参数，跳回首页选择单词书
+        window.location.href = '/home.html';
+    }
+};

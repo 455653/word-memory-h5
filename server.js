@@ -16,7 +16,7 @@ app.use(session({
     cookie: { secure: false } // 本地开发用false，生产环境需设为true（HTTPS）
 }));
 
-// 数据库配置（与之前一致）
+// 数据库配置
 const dbConfig = {
     host: 'localhost',
     user: 'root',
@@ -147,22 +147,26 @@ app.get('/api/words', requireLogin, async (req, res) => {
 });
 
 // 2. 记录用户“已掌握”单词
+// 修改server.js中记录“已掌握”单词的接口
 app.post('/api/record-learned', requireLogin, async (req, res) => {
     const { userId, wordId, bookId, status } = req.body;
 
-    // 校验参数是否完整
     if (!userId || !wordId || !bookId || status === undefined) {
         return res.json({ success: false, message: '参数不完整' });
     }
 
     try {
         const connection = await mysql.createConnection(dbConfig);
+        // 关键修改：添加ON DUPLICATE KEY UPDATE处理重复记录
         await connection.execute(
             `INSERT INTO user_learned_word 
        (user_id, word_id, book_id, status, learned_time) 
-       VALUES (?, ?, ?, ?, NOW())`,
+       VALUES (?, ?, ?, ?, NOW())
+       ON DUPLICATE KEY UPDATE  -- 当存在重复记录时执行更新
+       status = VALUES(status),  -- 更新状态（保持最新状态）
+       learned_time = NOW()`,
             [userId, wordId, bookId, status]
-        );
+    );
         connection.end();
         res.json({ success: true, message: '记录成功' });
     } catch (err) {
@@ -177,4 +181,79 @@ app.get('/api/user', requireLogin, (req, res) => {
         id: req.session.user.id,
         username: req.session.user.username
     });
+});
+
+
+// 添加获取单词书列表的接口
+// 修改获取单词书列表的接口（适配实际book表结构）
+app.get('/api/books', requireLogin, async (req, res) => {
+    try {
+        const connection = await mysql.createConnection(dbConfig);
+        // 实际表字段为：id(主键)、bookId(唯一标识)、title(书名)、wordCount(单词数)、coverUrl(封面)
+        const [rows] = await connection.execute(
+            'SELECT id, bookId, title, wordCount, coverUrl FROM book'
+        );
+        connection.end();
+
+        // 无需再查询world表计算单词数（book表已自带wordCount字段）
+        res.json(rows);
+    } catch (err) {
+        console.error('获取单词书失败：', err);
+        res.status(500).json({ success: false, message: '服务器错误' });
+    }
+});
+
+
+// 修改获取单词的接口，支持按bookId过滤
+// 若world.bookId关联的是book表的主键id（而非book表的bookId字段），则无需修改；
+// 若关联的是book表的bookId字段，需修改/api/words接口的查询条件：
+app.get('/api/words', requireLogin, async (req, res) => {
+    try {
+        const { bookId } = req.query;
+        const connection = await mysql.createConnection(dbConfig);
+
+        let query = 'SELECT id, wordRank, headWord, content, bookId FROM world';
+        const params = [];
+
+        if (bookId) {
+            query += ' WHERE bookId = ?'; // 若world.bookId对应book.bookId，则直接使用
+            // 若world.bookId对应book.id，则无需修改（原逻辑正确）
+            params.push(bookId);
+        }
+
+        const [rows] = await connection.execute(query, params);
+        connection.end();
+        res.json(rows);
+    } catch (err) {
+        // ... 错误处理 ...
+        console.error('获取单词失败：', err);
+        res.status(500).json({ success: false, message: '服务器错误' });
+    }
+});
+
+// filePath: H5/server.js （修改/api/words接口，添加日志）
+app.get('/api/words', requireLogin, async (req, res) => {
+    try {
+        const { bookId } = req.query;
+        console.log('接收到的bookId参数：', bookId); // 打印前端传递的bookId
+
+        const connection = await mysql.createConnection(dbConfig);
+        let query = 'SELECT id, wordRank, headWord, content, bookId FROM world';
+        const params = [];
+
+        if (bookId) {
+            query += ' WHERE bookId = ?';
+            params.push(bookId);
+        }
+
+        const [rows] = await connection.execute(query, params);
+        console.log(`根据bookId=${bookId}查询到的单词数量：`, rows.length);
+        console.log('查询到的前3个单词的bookId：', rows.slice(0,3).map(w => w.bookId)); // 检查返回的bookId是否正确
+
+        connection.end();
+        res.json(rows);
+    } catch (err) {
+        console.error('获取单词失败：', err);
+        res.status(500).json({ success: false, message: '服务器错误' });
+    }
 });
