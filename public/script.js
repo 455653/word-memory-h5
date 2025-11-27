@@ -1,17 +1,39 @@
 let wordsData = []; // 存储所有单词数据
 let currentIndex = 0; // 当前显示的单词索引
+// 修改获取单词数据的部分，添加bookId参数
+let currentBookId = null;
 
-// 从后端API获取单词数据
-fetch('/api/words')
-    .then(res => res.json())
-    .then(data => {
+// 从URL获取bookId参数
+function getBookIdFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('bookId');
+}
+
+// 加载对应bookId的单词（新增统一加载方法）
+async function loadWords() {
+    try {
+        currentBookId = getBookIdFromUrl();
+        if (!currentBookId) {
+            window.location.href = '/home.html'; // 无bookId跳回首页
+            return;
+        }
+
+        // 仅执行带bookId的请求
+        const response = await fetch(`/api/words?bookId=${currentBookId}`, {
+            credentials: 'include'
+        });
+
+        if (!response.ok) throw new Error('接口请求失败');
+        const data = await response.json();
         wordsData = data;
-        renderWord(currentIndex); // 渲染第一个单词
-    })
-    .catch(err => {
+        currentIndex = 0; // 重置索引，确保显示第一页
+        renderWord(currentIndex);
+    } catch (err) {
         console.error('获取单词数据失败：', err);
         document.getElementById('wordContent').innerText = '数据加载失败，请刷新页面';
-    });
+    }
+}
+
 
 // 渲染指定索引的单词
 function renderWord(index) {
@@ -181,36 +203,17 @@ document.getElementById('rememberBtn').addEventListener('click', async () => {
     }
 });
 
-
-
-// 修改获取单词数据的部分，添加bookId参数
-let currentBookId = null;
-
-// 从URL获取bookId参数
-function getBookIdFromUrl() {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('bookId');
-}
-
-// 修改fetch请求，添加bookId参数
-fetch('/api/words' + (currentBookId ? `?bookId=${currentBookId}` : ''), {
-    credentials: 'include'
-})
-    .then(res => res.json())
-    .then(data => {
-        wordsData = data;
-        renderWord(currentIndex);
-    })
-    .catch(err => {
-        console.error('获取单词数据失败：', err);
-        document.getElementById('wordContent').innerText = '数据加载失败，请刷新页面';
-    });
-
-// 在页面加载时获取bookId
-window.onload = function() {
-    currentBookId = getBookIdFromUrl();
-    if (!currentBookId) {
-        // 如果没有bookId参数，跳回首页选择单词书
-        window.location.href = '/home.html';
+window.onload = async function() {
+    // 先检查登录状态（如果需要）
+    try {
+        const userRes = await fetch('/api/user', { credentials: 'include' });
+        if (!userRes.ok) {
+            window.location.href = '/login.html';
+            return;
+        }
+        // 登录成功后加载对应单词书的单词
+        await loadWords();
+    } catch (err) {
+        window.location.href = '/login.html';
     }
 };
