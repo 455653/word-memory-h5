@@ -8,80 +8,281 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: "Microsoft YaHei", sans-serif;
-            background-color: #f0f2f5; /* 与index页面背景一致 */
+            /* 渐变背景 + 抽象几何图案 */
+            background: linear-gradient(135deg, #e8f4f8 0%, #f0f8fb 100%);
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(64, 158, 255, 0.08) 0%, transparent 25%),
+                radial-gradient(circle at 80% 70%, rgba(64, 158, 255, 0.08) 0%, transparent 25%),
+                radial-gradient(circle at 40% 80%, rgba(103, 193, 249, 0.06) 0%, transparent 30%),
+                radial-gradient(circle at 70% 20%, rgba(103, 193, 249, 0.06) 0%, transparent 30%);
+            background-attachment: fixed;
             padding: 20px;
             line-height: 1.6;
-            /* 增加页面居中布局 */
             display: flex;
             justify-content: center;
             align-items: flex-start;
             min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
         }
-        /* 外框样式（与index页面保持一致） */
+        /* 装饰元素 - 圆形光斑 */
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            background: rgba(64, 158, 255, 0.05);
+            filter: blur(60px);
+            z-index: 0;
+            pointer-events: none;
+        }
+        body::before {
+            width: 500px;
+            height: 500px;
+            top: -150px;
+            left: -150px;
+            animation: float 8s ease-in-out infinite;
+        }
+        body::after {
+            width: 600px;
+            height: 600px;
+            bottom: -200px;
+            right: -200px;
+            animation: float 10s ease-in-out infinite reverse;
+        }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, 30px); }
+        }
+        /* 外框样式 */
         .container {
             width: 100%;
-            max-width: 600px; /* 与index页面宽度一致 */
-            min-height: 550px; /* 与index页面高度匹配 */
-            background-color: #fff; /* 白色主框 */
-            border-radius: 12px; /* 圆角 */
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1); /* 轻微阴影 */
-            padding: 30px 20px; /* 内边距 */
-            margin-top: 30px; /* 顶部距离 */
+            max-width: 800px;
+            min-height: 550px;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            padding: 40px 30px;
+            margin-top: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+            z-index: 1;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
         }
         h1 {
             text-align: center;
-            margin: 10px 0 30px; /* 调整标题间距 */
+            margin: 0 0 40px;
             color: #2c3e50;
             font-weight: 600;
-            font-size: 24px;
+            font-size: 28px;
+            position: relative;
+            padding-bottom: 20px;
+            letter-spacing: 1px;
+        }
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #409eff, #67c2f9);
+            border-radius: 2px;
+        }
+        /* 顶部装饰图标 */
+        h1::before {
+            content: '📚';
+            display: block;
+            font-size: 40px;
+            margin-bottom: 10px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
         }
         .book-list {
             display: grid;
-            gap: 20px;
-            /* 确保列表在框内居中 */
+            gap: 24px;
             padding: 10px 0;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         @media (min-width: 768px) {
             .book-list {
                 grid-template-columns: repeat(2, 1fr);
             }
         }
+        @media (min-width: 1024px) {
+            .book-list {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
         .book-item {
-            background-color: #f9f9f9; /* 卡片背景 */
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        /* 卡片光泽效果 */
+        .book-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+        .book-item:hover::before {
+            left: 100%;
         }
         .book-item:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 12px 24px rgba(64, 158, 255, 0.15);
+            border-color: rgba(64, 158, 255, 0.3);
+        }
+        .book-item:active {
+            transform: translateY(-4px) scale(1.01);
         }
         .book-item h2 {
             color: #2c3e50;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             font-size: 18px;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+            transition: color 0.3s ease;
+        }
+        .book-item:hover h2 {
+            color: #409eff;
         }
         .book-item p {
-            color: #4a5568;
+            color: #606266;
             font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+            z-index: 1;
+        }
+        .book-item p::before {
+            content: '📖';
+            font-size: 16px;
         }
         .book-item img {
             width: 100%;
-            height: 140px; /* 调整图片高度 */
+            height: 160px;
             object-fit: cover;
-            border-radius: 6px;
-            margin-bottom: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: transform 0.4s ease;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .book-item:hover img {
+            transform: scale(1.05);
         }
         .book-list > p {
             text-align: center;
-            padding: 40px 0;
-            color: #666;
+            padding: 60px 0;
+            color: #909399;
             font-size: 16px;
+            grid-column: 1 / -1;
+        }
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(64, 158, 255, 0.2);
+            border-top-color: #409eff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* 空状态提示 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #909399;
+            grid-column: 1 / -1;
+        }
+        .empty-state::before {
+            content: '📚';
+            display: block;
+            font-size: 60px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        /* 顶部用户信息栏 */
+        .user-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 15px 20px;
+            background: linear-gradient(135deg, rgba(64, 158, 255, 0.1) 0%, rgba(103, 193, 249, 0.05) 100%);
+            border-radius: 10px;
+            border-left: 4px solid #409eff;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #606266;
+            font-size: 14px;
+        }
+        .user-info::before {
+            content: '👤';
+            font-size: 20px;
+        }
+        .logout-btn {
+            padding: 8px 16px;
+            background: linear-gradient(90deg, #409eff, #67c2f9);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(64, 158, 255, 0.2);
+        }
+        .logout-btn:hover {
+            background: linear-gradient(90deg, #3088e0, #409eff);
+            box-shadow: 0 4px 12px rgba(64, 158, 255, 0.3);
+            transform: translateY(-2px);
         }
     </style>
     <script>
+        let currentUser = null;
+
         // 检查登录状态
         async function checkLogin() {
             try {
@@ -90,29 +291,62 @@
                 });
                 if (!response.ok) {
                     window.location.href = '/login.html';
+                    return false;
                 }
+                currentUser = await response.json();
+                updateUserBar();
+                return true;
             } catch (err) {
                 console.error('检查登录状态失败：', err);
+                window.location.href = '/login.html';
+                return false;
+            }
+        }
+
+        // 更新用户信息栏
+        function updateUserBar() {
+            const userBar = document.querySelector('.user-bar');
+            if (currentUser && userBar) {
+                const userInfo = userBar.querySelector('.user-info');
+                userInfo.textContent = `欢迎回来，${currentUser.username}`;
+            }
+        }
+
+        // 退出登录
+        function logout() {
+            if (confirm('确定要退出登录吗？')) {
+                window.location.href = '/login.html';
             }
         }
 
         // 获取单词书列表
         async function loadBooks() {
+            const bookList = document.querySelector('.book-list');
+            
             try {
                 const response = await fetch('/api/books', { credentials: 'include' });
+                
+                if (!response.ok) {
+                    throw new Error('加载失败');
+                }
+                
                 const books = await response.json();
 
-                const bookList = document.querySelector('.book-list');
-                bookList.innerHTML = books.map(book => `
-                 <div class="book-item" onclick="selectBook('${book.bookId}')">
-                    ${book.coverUrl ? `<img src="${book.coverUrl}" alt="${book.title}">` : ''}
+                if (books.length === 0) {
+                    bookList.innerHTML = '<div class="empty-state">暂无单词书，请联系管理员添加</div>';
+                    return;
+                }
+
+                bookList.innerHTML = books.map((book, index) => `
+                 <div class="book-item" onclick="selectBook('${book.bookId}')" style="animation-delay: ${index * 0.1}s">
+                    ${book.coverUrl ? `<img src="${book.coverUrl}" alt="${book.title}" onerror="this.style.display='none'">` : ''}
                     <h2>${book.title}</h2>
-                    <p>单词数量：${book.wordCount || 0}</p>
+                    <p>${book.wordCount || 0} 个单词</p>
                 </div>
             `).join('');
             } catch (err) {
                 console.error('获取单词书失败：', err);
-                alert('加载单词书失败，请重试');
+                bookList.innerHTML = '<div class="empty-state">加载失败，请刷新页面重试</div>';
             }
         }
 
@@ -130,10 +364,14 @@
 </head>
 <body>
 <div class="container">
+    <div class="user-bar">
+        <div class="user-info">加载中...</div>
+        <button class="logout-btn" onclick="logout()">退出登录</button>
+    </div>
     <h1>选择单词书</h1>
     <div class="book-list">
         <!-- 单词书列表将通过JS动态生成 -->
-        <p>加载中...</p>
+        <p><span class="loading"></span>加载中...</p>
     </div>
 </div>
 </body>
