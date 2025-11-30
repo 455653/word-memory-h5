@@ -314,3 +314,46 @@ app.get('/api/learned-words', requireLogin, async (req, res) => {
         res.status(500).json({ success: false, message: '查询失败，请重试' });
     }
 });
+
+// 查询复习单词接口（按学习时间倒序）
+app.get('/api/review-words', requireLogin, async (req, res) => {
+    const userId = req.session.user.id;
+    
+    try {
+        const connection = await mysql.createConnection(dbConfig);
+        
+        // 关联查询：获取用户已学单词的详细信息（音标和翻译）
+        const query = `
+            SELECT 
+                w.id as word_id,
+                w.headWord,
+                w.content
+            FROM user_learned_word ulw
+            INNER JOIN world w ON ulw.word_id = w.id
+            WHERE ulw.user_id = ? AND ulw.status = 1
+            ORDER BY ulw.learned_time DESC
+        `;
+        
+        const [rows] = await connection.execute(query, [userId]);
+        connection.end();
+        
+        // 处理返回数据，提取音标和翻译
+        const words = rows.map(row => {
+            const content = row.content;
+            return {
+                word_id: row.word_id,
+                headWord: row.headWord,
+                usphone: content?.usphone || '',
+                ukphone: content?.ukphone || '',
+                transCn: content?.trans?.[0]?.tranCn || ''
+            };
+        });
+        
+        console.log(`查询到用户${userId}的复习单词数量：`, words.length);
+        res.json(words);
+        
+    } catch (err) {
+        console.error('查询复习单词失败：', err);
+        res.status(500).json({ success: false, message: '查询失败，请重试' });
+    }
+});
