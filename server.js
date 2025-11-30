@@ -357,3 +357,88 @@ app.get('/api/review-words', requireLogin, async (req, res) => {
         res.status(500).json({ success: false, message: '查询失败，请重试' });
     }
 });
+
+// 获取用户已掌握单词列表（用于生成文章）
+app.get('/api/learned-words-list', requireLogin, async (req, res) => {
+    const userId = req.session.user.id;
+    
+    try {
+        const connection = await mysql.createConnection(dbConfig);
+        
+        const query = `
+            SELECT 
+                w.id as word_id,
+                w.headWord,
+                ulw.book_id
+            FROM user_learned_word ulw
+            INNER JOIN world w ON ulw.word_id = w.id
+            WHERE ulw.user_id = ? AND ulw.status = 1
+            ORDER BY w.headWord ASC
+        `;
+        
+        const [rows] = await connection.execute(query, [userId]);
+        connection.end();
+        
+        console.log(`查询到用户${userId}的已学单词列表数量：`, rows.length);
+        res.json(rows);
+        
+    } catch (err) {
+        console.error('查询已学单词列表失败：', err);
+        res.status(500).json({ success: false, message: '查询失败，请重试' });
+    }
+});
+
+// 生成文章接口（基于DeepSeek API）
+app.post('/api/generate-article', requireLogin, async (req, res) => {
+    const { words } = req.body;
+    
+    if (!words || !Array.isArray(words) || words.length < 5 || words.length > 15) {
+        return res.json({ success: false, message: '请选择5-15个单词' });
+    }
+    
+    try {
+        const wordList = words.join(', ');
+        const systemPrompt = `你是一位专业的英语写作老师。请创作一篇150-200词的英语短文，要求：
+1. 必须使用以下所有单词：${wordList}
+2. 文章需要连贯、自然，有完整的情节或主题
+3. 使用的单词要符合语法和语境
+4. 返回格式为JSON：{"article": "英文文章内容", "translation": "中文翻译"}
+5. 文章中使用到的指定单词用**单词**格式标记（例如：**happy**）`;
+        
+        console.log('生成文章请求，单词：', wordList);
+        
+        const completion = await openai.chat.completions.create({
+            messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: `请用这些单词写一篇英语短文：${wordList}` }
+            ],
+            model: "deepseek-chat",
+            temperature: 0.7,
+            response_format: { type: "json_object" }
+        });
+        
+        const result = JSON.parse(completion.choices[0].message.content);
+        console.log('文章生成成功');
+        
+        res.json({ 
+            success: true, 
+            article: result.article || '',
+            translation: result.translation || '',
+            words: words
+        });
+        
+    } catch (err) {
+        console.error('生成文章失败：', err);
+        
+        if (err.status === 401) {
+            return res.json({ success: false, message: 'API密钥无效，请检查配置' });
+        } else if (err.status === 429) {
+            return res.json({ success: false, message: 'API调用频率超限，请稍后重试' });
+        }
+        
+        res.json({ 
+            success: false, 
+            message: '生成文章失败，请重试' 
+        });
+    }
+});
