@@ -1,8 +1,10 @@
+require('dotenv').config(); // 必须放在最前面，加载环境变量
 const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs'); // 密码加密
 const session = require('express-session'); // 会话管理
 const bodyParser = require('body-parser'); // 解析表单数据
+const OpenAI = require('openai'); // DeepSeek API
 const app = express();
 const port = 3000;
 
@@ -23,6 +25,15 @@ const dbConfig = {
     password: '1234',
     database: 'admin_system'
 };
+
+// DeepSeek API 配置
+const openai = new OpenAI({
+    baseURL: 'https://api.deepseek.com',
+    apiKey: process.env.DEEPSEEK_API_KEY || 'sk-your-api-key-here', // 请替换为实际的API密钥
+});
+
+// 验证API密钥是否加载
+console.log('DeepSeek API密钥状态:', process.env.DEEPSEEK_API_KEY ? '✅ 已加载' : '❌ 未加载');
 
 // 1. 登录接口（处理前端登录请求）
 app.post('/api/login', async (req, res) => {
@@ -194,5 +205,60 @@ app.get('/api/books', requireLogin, async (req, res) => {
     } catch (err) {
         console.error('查询单词书失败：', err);
         res.status(500).json({ success: false, message: '加载单词书失败' });
+    }
+});
+
+// 翻译接口（基于DeepSeek API）
+app.post('/api/translate', requireLogin, async (req, res) => {
+    const { text } = req.body;
+    
+    if (!text || text.trim() === '') {
+        return res.json({ success: false, message: '请输入要翻译的内容' });
+    }
+    
+    try {
+        // 检测语言并设置系统提示词
+        const isChinese = /[\u4e00-\u9fa5]/.test(text);
+        const systemPrompt = isChinese 
+            ? '你是一个专业的翻译助手。请将用户输入的中文翻译成地道、自然的英语。只返回翻译结果，不要添加任何解释或额外内容。'
+            : '你是一个专业的翻译助手。请将用户输入的英文翻译成通顺、准确的中文。只返回翻译结果，不要添加任何解释或额外内容。';
+        
+        console.log('翻译请求：', text);
+        console.log('检测语言：', isChinese ? '中文' : '英文');
+        
+        const completion = await openai.chat.completions.create({
+            messages: [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: text }
+            ],
+            model: "deepseek-chat",
+            temperature: 0.3, // 降低随机性，提高翻译准确性
+        });
+        
+        const translation = completion.choices[0].message.content;
+        console.log('翻译结果：', translation);
+        
+        res.json({ 
+            success: true, 
+            translation: translation,
+            detectedLanguage: isChinese ? 'zh' : 'en'
+        });
+        
+    } catch (err) {
+        console.error('翻译失败：', err);
+        
+        // 处理不同类型的错误
+        if (err.status === 401) {
+            return res.json({ success: false, message: 'API密钥无效，请检查配置' });
+        } else if (err.status === 429) {
+            return res.json({ success: false, message: 'API调用频率超限，请稍后重试' });
+        } else if (err.code === 'ENOTFOUND' || err.code === 'ETIMEDOUT') {
+            return res.json({ success: false, message: '网络连接失败，请检查网络' });
+        }
+        
+        res.json({ 
+            success: false, 
+            message: '翻译服务暂时不可用，请稍后重试' 
+        });
     }
 });
