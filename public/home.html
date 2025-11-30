@@ -279,6 +279,68 @@
             box-shadow: 0 4px 12px rgba(64, 158, 255, 0.3);
             transform: translateY(-2px);
         }
+        /* 功能导航区域 */
+        .feature-nav {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+        }
+        @media (min-width: 768px) {
+            .feature-nav {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        .feature-btn {
+            padding: 20px 15px;
+            background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(64, 158, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        .feature-btn:hover::before {
+            left: 100%;
+        }
+        .feature-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(64, 158, 255, 0.15);
+            border-color: rgba(64, 158, 255, 0.3);
+        }
+        .feature-btn-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+            display: block;
+        }
+        .feature-btn-text {
+            color: #2c3e50;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .section-title {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-left: 15px;
+            border-left: 4px solid #409eff;
+        }
     </style>
     <script>
         let currentUser = null;
@@ -350,9 +412,29 @@
             }
         }
 
-        // 选择单词书，跳转到学习页面
+        // 选择单词书,跳转到学习页面
         function selectBook(bookId) {
             window.location.href = `/index.html?bookId=${bookId}`;
+        }
+        
+        // 导航到查询单词页面
+        function navigateToSearch() {
+            window.location.href = '/search.html';
+        }
+        
+        // 导航到查询学过单词页面
+        function navigateToLearnedWords() {
+            window.location.href = '/learned.html';
+        }
+        
+        // 导航到复习单词页面
+        function navigateToReview() {
+            window.location.href = '/review.html';
+        }
+        
+        // 导航到生成文章页面
+        function navigateToGenerate() {
+            window.location.href = '/generate.html';
         }
 
         window.onload = () => {
@@ -368,7 +450,28 @@
         <div class="user-info">加载中...</div>
         <button class="logout-btn" onclick="logout()">退出登录</button>
     </div>
-    <h1>选择单词书</h1>
+    
+    <!-- 功能导航区 -->
+    <div class="feature-nav">
+        <button class="feature-btn" onclick="navigateToSearch()">
+            <span class="feature-btn-icon">🔍</span>
+            <span class="feature-btn-text">查询单词</span>
+        </button>
+        <button class="feature-btn" onclick="navigateToLearnedWords()">
+            <span class="feature-btn-icon">📝</span>
+            <span class="feature-btn-text">查询学过单词</span>
+        </button>
+        <button class="feature-btn" onclick="navigateToReview()">
+            <span class="feature-btn-icon">🔄</span>
+            <span class="feature-btn-text">复习单词</span>
+        </button>
+        <button class="feature-btn" onclick="navigateToGenerate()">
+            <span class="feature-btn-icon">📄</span>
+            <span class="feature-btn-text">生成文章</span>
+        </button>
+    </div>
+    
+    <h3 class="section-title">选择单词书开始学习</h3>
     <div class="book-list">
         <!-- 单词书列表将通过JS动态生成 -->
         <p><span class="loading"></span>加载中...</p>
