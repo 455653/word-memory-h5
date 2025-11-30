@@ -208,7 +208,7 @@ app.get('/api/books', requireLogin, async (req, res) => {
     }
 });
 
-// 翻译接口（基于DeepSeek API）
+// 翻译接口(基于DeepSeek API)
 app.post('/api/translate', requireLogin, async (req, res) => {
     const { text } = req.body;
     
@@ -260,5 +260,57 @@ app.post('/api/translate', requireLogin, async (req, res) => {
             success: false, 
             message: '翻译服务暂时不可用，请稍后重试' 
         });
+    }
+});
+
+// 查询用户已学单词接口
+app.get('/api/learned-words', requireLogin, async (req, res) => {
+    const { sortType = 'time_asc' } = req.query;
+    const userId = req.session.user.id;
+    
+    try {
+        const connection = await mysql.createConnection(dbConfig);
+        
+        // 根据sortType构建排序条件
+        let orderBy = '';
+        switch(sortType) {
+            case 'time_desc':
+                orderBy = 'ulw.learned_time DESC';
+                break;
+            case 'letter_asc':
+                orderBy = 'w.headWord ASC';
+                break;
+            case 'letter_desc':
+                orderBy = 'w.headWord DESC';
+                break;
+            case 'time_asc':
+            default:
+                orderBy = 'ulw.learned_time ASC';
+                break;
+        }
+        
+        // 关联查询：从user_learned_word关联world表获取单词详情
+        const query = `
+            SELECT 
+                w.id,
+                w.headWord,
+                w.bookId,
+                ulw.learned_time,
+                ulw.status
+            FROM user_learned_word ulw
+            INNER JOIN world w ON ulw.word_id = w.id
+            WHERE ulw.user_id = ? AND ulw.status = 1
+            ORDER BY ${orderBy}
+        `;
+        
+        const [rows] = await connection.execute(query, [userId]);
+        connection.end();
+        
+        console.log(`查询到用户${userId}的已学单词数量：`, rows.length);
+        res.json({ success: true, words: rows });
+        
+    } catch (err) {
+        console.error('查询已学单词失败：', err);
+        res.status(500).json({ success: false, message: '查询失败，请重试' });
     }
 });
