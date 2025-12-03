@@ -39,7 +39,7 @@ console.log('DeepSeek API密钥状态:', process.env.DEEPSEEK_API_KEY ? '✅ 已
 app.post('/api/login', async (req, res) => {
     const { username, password } = req.body;
     console.log('前端提交的用户名:', username);
-    console.log('前端提交的密码:', password); // 应输出"123456"
+    console.log('前端提交的密码:', password);
 
     try {
         const connection = await mysql.createConnection(dbConfig);
@@ -71,34 +71,55 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-// 2. 注册接口（可选：用于创建测试用户）
+// 2. 注册接口（处理前端注册请求）
 app.post('/api/register', async (req, res) => {
     const { username, password } = req.body;
+    console.log('注册请求 - 用户名:', username);
+
+    // 后端验证
+    if (!username || !password) {
+        return res.json({ success: false, message: '用户名和密码不能为空' });
+    }
+
+    if (username.trim().length < 3) {
+        return res.json({ success: false, message: '用户名长度至少为3位' });
+    }
+
+    if (password.length < 6) {
+        return res.json({ success: false, message: '密码长度至少为6位' });
+    }
+
     try {
         const connection = await mysql.createConnection(dbConfig);
+        
         // 检查用户名是否已存在
         const [existingUsers] = await connection.execute(
-            'SELECT * FROM user WHERE username = ?',
+            'SELECT id FROM user WHERE username = ?',
             [username]
         );
+
         if (existingUsers.length > 0) {
             connection.end();
-            return res.json({ success: false, message: '用户名已存在' });
+            return res.json({ success: false, message: '用户名已存在，请换一个' });
         }
 
-        // 密码加密（10轮哈希）
+        // 加密密码
         const hashedPassword = await bcrypt.hash(password, 10);
+        console.log('生成的密码哈希:', hashedPassword);
+
         // 插入新用户
         await connection.execute(
             'INSERT INTO user (username, password) VALUES (?, ?)',
             [username, hashedPassword]
         );
+        
         connection.end();
-
+        console.log('用户注册成功:', username);
         return res.json({ success: true, message: '注册成功' });
+
     } catch (err) {
-        console.error('注册失败：', err);
-        return res.json({ success: false, message: '服务器错误' });
+        console.error('注册失败:', err);
+        return res.json({ success: false, message: '服务器错误，请重试' });
     }
 });
 
@@ -114,8 +135,7 @@ const requireLogin = (req, res, next) => {
 
 
 
-
-// 5. 托管静态文件（登录页、单词页等）
+//  托管静态文件（登录页、单词页等）
 app.use(express.static('public'));
 
 // 启动服务
