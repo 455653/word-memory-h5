@@ -145,7 +145,7 @@ app.listen(port, () => {
 
 
 
-// 2. 记录用户“已掌握”单词
+// 3. 记录用户“已掌握”单词
 // 修改server.js中记录“已掌握”单词的接口
 app.post('/api/record-learned', requireLogin, async (req, res) => {
     const { userId, wordId, bookId, status } = req.body;
