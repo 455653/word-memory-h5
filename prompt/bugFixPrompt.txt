@@ -1,0 +1,122 @@
+Role: 资深全栈开发工程师（Node.js + MySQL + 原生 JS）
+
+Task: 修复单词查询页面跳转至详情页时的定位 Bug。
+
+Context & Problem: 我正在开发一个基于 H5 的单词记忆应用。目前存在一个严重的交互 Bug： 在“查询已学单词”页面（learned.html），当我点击列表中的某个特定单词（例如 "rejection"）想要查看详情时，跳转到了 index.html（背诵页），但页面显示的却是该书单中的第一个单词（例如 "contempt"），而不是我点击的那个单词。
+
+Root Cause Analysis (推测): 我认为问题的根源在于：
+
+learned.html 跳转时只携带了 bookId，没有携带目标单词的定位信息（如 wordId 或 headWord）。
+
+index.html 对应的 script.js 在加载完该书的所有单词后，默认将 currentIndex 重置为了 0，导致总是显示第一个单词。
+
+我的MYSQL数据库脚本如下：
+create table admin
+(
+    id       int auto_increment
+        primary key,
+    username varchar(50) not null,
+    password varchar(50) not null,
+    constraint username
+        unique (username)
+)
+    charset = utf8mb4;
+
+create table book
+(
+    id         int auto_increment
+        primary key,
+    bookId     varchar(50)                        not null,
+    title      varchar(255)                       not null,
+    wordCount  int      default 0                 null,
+    coverUrl   varchar(500)                       null,
+    createTime datetime default CURRENT_TIMESTAMP null,
+    constraint bookId
+        unique (bookId)
+);
+
+create table user
+(
+    id          int auto_increment comment '用户ID'
+        primary key,
+    username    varchar(50)                         not null comment '用户名（唯一）',
+    password    varchar(100)                        not null comment '加密后的密码',
+    create_time timestamp default CURRENT_TIMESTAMP null comment '创建时间',
+    update_time timestamp default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP comment '更新时间',
+    constraint username
+        unique (username)
+)
+    comment '用户表' charset = utf8mb4;
+
+create table world
+(
+    id       int auto_increment
+        primary key,
+    wordRank int         null,
+    headWord text        null,
+    content  json        null,
+    bookId   varchar(50) null,
+    constraint fk_world_book
+        foreign key (bookId) references book (bookId)
+            on update cascade on delete set null
+);
+
+create table user_learned_word
+(
+    id           int auto_increment comment '记录ID'
+        primary key,
+    user_id      int                                not null comment '用户ID，关联 user.id',
+    word_id      int                                not null comment '单词ID，关联 world.id',
+    book_id      varchar(50)                        not null comment '书籍ID，关联 book.bookId',
+    status       tinyint  default 1                 null comment '是否已掌握(1=已掌握,0=未掌握)',
+    learned_time datetime default CURRENT_TIMESTAMP null comment '标记时间',
+    constraint unique_user_word_book
+        unique (user_id, word_id, book_id),
+    constraint fk_ulw_book
+        foreign key (book_id) references book (bookId)
+            on delete cascade,
+    constraint fk_ulw_user
+        foreign key (user_id) references user (id)
+            on delete cascade,
+    constraint fk_ulw_word
+        foreign key (word_id) references world (id)
+            on delete cascade
+)
+    comment '用户学习记录表';
+
+
+Existing Code Logic (script.js): 目前的 script.js 加载逻辑大概是这样的（关键部分）：
+
+// 加载对应bookId的单词
+async function loadWords() {
+    currentBookId = getBookIdFromUrl();
+    const response = await fetch(`/api/words?bookId=${currentBookId}`);
+    const data = await response.json();
+    wordsData = data;
+    currentIndex = 0; // <--- 问题在这里，总是重置为0
+    renderWord(currentIndex);
+}
+
+Requirements (请完成以下修改):
+
+修改跳转逻辑 (learned.html / script.js 相关部分)：
+
+请给出修改建议，让单词列表的点击事件不仅传递 bookId，还要传递目标单词的标识（建议传递 wordId 或 headWord）作为 URL 参数。例如：/index.html?bookId=xxx&targetWordId=yyy。
+
+修改背诵页逻辑 (public/script.js)：
+
+修改 loadWords 函数。
+
+在获取到 URL 参数中的 bookId 的同时，尝试获取 targetWordId（或你建议的参数名）。
+
+在 wordsData 数据加载完成后，遍历数组找到该 targetWordId 对应的索引。
+
+如果找到了目标索引，将 currentIndex 设置为该索引；如果没找到，再默认设为 0。
+
+代码输出要求：
+
+请直接提供修改后的 public/script.js 完整代码或关键修改片段。
+
+如果需要修改后端 SQL 或接口，请一并指出（目前 world 表有 id 和 bookId，应该不需要改库，只需前端逻辑配合）。
+
+请开始修复代码。

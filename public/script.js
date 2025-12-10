@@ -3,22 +3,28 @@ let currentIndex = 0; // 当前显示的单词索引
 // 修改获取单词数据的部分，添加bookId参数
 let currentBookId = null;
 
-// 从URL获取bookId参数
+// 从 URL 获取 bookId 参数
 function getBookIdFromUrl() {
     const params = new URLSearchParams(window.location.search);
     return params.get('bookId');
 }
 
-// 加载对应bookId的单词（新增统一加载方法）
+// 从 URL 获取 targetWordId 参数
+function getTargetWordIdFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('targetWordId');
+}
+
+// 加载对应 bookId 的单词（新增统一加载方法）
 async function loadWords() {
     try {
         currentBookId = getBookIdFromUrl();
         if (!currentBookId) {
-            window.location.href = '/home.html'; // 无bookId跳回首页
+            window.location.href = '/home.html'; // 无 bookId 跳回首页
             return;
         }
 
-        // 仅执行带bookId的请求
+        // 仅执行带 bookId 的请求
         const response = await fetch(`/api/words?bookId=${currentBookId}`, {
             credentials: 'include'
         });
@@ -26,7 +32,24 @@ async function loadWords() {
         if (!response.ok) throw new Error('接口请求失败');
         const data = await response.json();
         wordsData = data;
-        currentIndex = 0; // 重置索引，确保显示第一页
+        
+        // 获取目标单词 ID
+        const targetWordId = getTargetWordIdFromUrl();
+        
+        if (targetWordId) {
+            // 如果有 targetWordId，尝试定位到该单词
+            const targetIndex = wordsData.findIndex(word => word.id == targetWordId);
+            if (targetIndex !== -1) {
+                currentIndex = targetIndex;
+            } else {
+                console.warn(`未找到 targetWordId=${targetWordId} 的单词，默认显示第一个`);
+                currentIndex = 0;
+            }
+        } else {
+            // 没有 targetWordId，默认从第一个开始
+            currentIndex = 0;
+        }
+        
         renderWord(currentIndex);
     } catch (err) {
         console.error('获取单词数据失败：', err);

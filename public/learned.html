@@ -202,7 +202,7 @@
                 wordList.innerHTML = words.map(word => {
                     const learnedTime = new Date(word.learned_time).toLocaleString('zh-CN');
                     return `
-                        <div class="word-item" onclick="goToWordDetail('${word.bookId}')">
+                        <div class="word-item" onclick="goToWordDetail('${word.bookId}', ${word.word_id})">
                             <span class="word-name">${word.headWord}</span>
                             <span class="word-time">${learnedTime}</span>
                         </div>
@@ -230,8 +230,8 @@
         }
         
         // 跳转到单词详情页
-        function goToWordDetail(bookId) {
-            window.location.href = `/index.html?bookId=${bookId}`;
+        function goToWordDetail(bookId, wordId) {
+            window.location.href = `/index.html?bookId=${bookId}&targetWordId=${wordId}`;
         }
         
         window.onload = async () => {

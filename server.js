@@ -313,6 +313,7 @@ app.get('/api/learned-words', requireLogin, async (req, res) => {
         const query = `
             SELECT 
                 w.id,
+                w.id as word_id,
                 w.headWord,
                 w.bookId,
                 ulw.learned_time,
