@@ -436,6 +436,11 @@
         function navigateToGenerate() {
             window.location.href = '/generate.html';
         }
+        
+        // 导航到学习进度页面
+        function navigateToProgress() {
+            window.location.href = '/progress.html';
+        }
 
         window.onload = () => {
             checkLogin().then(() => {
@@ -468,6 +473,10 @@
         <button class="feature-btn" onclick="navigateToGenerate()">
             <span class="feature-btn-icon">📄</span>
             <span class="feature-btn-text">生成文章</span>
+        </button>
+        <button class="feature-btn" onclick="navigateToProgress()">
+            <span class="feature-btn-icon">📊</span>
+            <span class="feature-btn-text">学习进度</span>
         </button>
     </div>
     

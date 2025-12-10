@@ -1,0 +1,135 @@
+Role: 资深全栈开发工程师 (Node.js + Express + MySQL + Vanilla JS)
+
+Goal: 在现有的单词记忆 H5 项目中新增“学习进度查询”功能，包含书籍进度统计和每日学习量图表。
+
+Constraints:
+
+1.严禁修改现有已完成的功能代码（特别是登录验证、背诵逻辑等），仅做增量开发。
+
+2/保持现有的代码风格（原生 HTML/CSS/JS，无构建工具）。
+
+3.使用 CDN 引入图表库（推荐 Chart.js 或 ECharts）来绘制条形图。
+
+Database Schema (Existing): 请基于以下数据库结构编写 SQL 和后端代码：
+create table admin
+(
+    id       int auto_increment
+        primary key,
+    username varchar(50) not null,
+    password varchar(50) not null,
+    constraint username
+        unique (username)
+)
+    charset = utf8mb4;
+
+create table book
+(
+    id         int auto_increment
+        primary key,
+    bookId     varchar(50)                        not null,
+    title      varchar(255)                       not null,
+    wordCount  int      default 0                 null,
+    coverUrl   varchar(500)                       null,
+    createTime datetime default CURRENT_TIMESTAMP null,
+    constraint bookId
+        unique (bookId)
+);
+
+create table user
+(
+    id          int auto_increment comment '用户ID'
+        primary key,
+    username    varchar(50)                         not null comment '用户名（唯一）',
+    password    varchar(100)                        not null comment '加密后的密码',
+    create_time timestamp default CURRENT_TIMESTAMP null comment '创建时间',
+    update_time timestamp default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP comment '更新时间',
+    constraint username
+        unique (username)
+)
+    comment '用户表' charset = utf8mb4;
+
+create table world
+(
+    id       int auto_increment
+        primary key,
+    wordRank int         null,
+    headWord text        null,
+    content  json        null,
+    bookId   varchar(50) null,
+    constraint fk_world_book
+        foreign key (bookId) references book (bookId)
+            on update cascade on delete set null
+);
+
+create table user_learned_word
+(
+    id           int auto_increment comment '记录ID'
+        primary key,
+    user_id      int                                not null comment '用户ID，关联 user.id',
+    word_id      int                                not null comment '单词ID，关联 world.id',
+    book_id      varchar(50)                        not null comment '书籍ID，关联 book.bookId',
+    status       tinyint  default 1                 null comment '是否已掌握(1=已掌握,0=未掌握)',
+    learned_time datetime default CURRENT_TIMESTAMP null comment '标记时间',
+    constraint unique_user_word_book
+        unique (user_id, word_id, book_id),
+    constraint fk_ulw_book
+        foreign key (book_id) references book (bookId)
+            on delete cascade,
+    constraint fk_ulw_user
+        foreign key (user_id) references user (id)
+            on delete cascade,
+    constraint fk_ulw_word
+        foreign key (word_id) references world (id)
+            on delete cascade
+)
+    comment '用户学习记录表';
+
+
+Feature Requirements:
+
+1. 后端接口开发 (server.js) 请在 server.js 中新增以下两个 GET 接口（需使用 requireLogin 中间件）：
+
+API A: 获取各书籍学习进度 (/api/progress/books)
+
+逻辑：查询当前用户（req.session.user.id）在每本书中已学习（status=1）的单词数量。
+
+关联：需要联表查询 book 表以获取 title 和 wordCount（总词数）。
+
+返回格式示例：[{ "bookTitle": "四级词汇", "totalWords": 2000, "learnedWords": 150, "progress": 7.5, "bookId": "CET4_1" }, ...]
+
+API B: 获取每日学习统计 (/api/progress/daily)
+
+逻辑：查询当前用户在 user_learned_word 表中的记录。
+
+聚合：根据 learned_time 字段按“天”（YYYY-MM-DD）进行分组统计 status=1 的单词总数。
+
+范围：建议只查询最近30 天的数据。
+
+返回格式示例：[{ "date": "2023-10-27", "count": 50 }, { "date": "2023-10-28", "count": 85 }]
+
+2. 前端页面开发 (public/)
+
+修改 public/home.html：
+
+在现有菜单或按钮区域，新增一个“查询学习进度”的按钮。
+
+点击该按钮跳转至 progress.html。
+
+新建 public/progress.html：
+
+UI 风格：保持与 index.html 或 home.html 一致的配色（蓝色系/渐变背景）。
+
+区域 1 - 总体进度卡片：使用列表展示每本书的进度，需包含书名、进度条（CSS实现）和具体的数字（如 150/2000）。
+
+区域 2 - 每日统计图表：引入 Chart.js (CDN)，绘制一个柱状图 (Bar Chart)，X轴为日期，Y轴为学习单词数。
+
+交互：页面加载时自动调用上述两个 API 并渲染数据。包含一个“返回首页”的按钮。
+
+Deliverables: 请提供以下代码：
+
+server.js 中新增的路由代码片段。
+
+public/home.html 中新增按钮的 HTML 代码片段。
+
+完整的 public/progress.html 代码（包含样式 CSS、Chart.js 引入和用于数据获取与渲染的 <script> 逻辑）。
+

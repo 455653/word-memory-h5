@@ -463,3 +463,87 @@ app.post('/api/generate-article', requireLogin, async (req, res) => {
         });
     }
 });
+
+// 获取各书籍学习进度接口
+app.get('/api/progress/books', requireLogin, async (req, res) => {
+    const userId = req.session.user.id;
+    
+    try {
+        const connection = await mysql.createConnection(dbConfig);
+        
+        // 联表查询：获取每本书的总词数和用户已学词数
+        const query = `
+            SELECT 
+                b.bookId,
+                b.title as bookTitle,
+                b.wordCount as totalWords,
+                COUNT(DISTINCT ulw.word_id) as learnedWords
+            FROM book b
+            LEFT JOIN user_learned_word ulw 
+                ON b.bookId = ulw.book_id 
+                AND ulw.user_id = ? 
+                AND ulw.status = 1
+            GROUP BY b.bookId, b.title, b.wordCount
+            ORDER BY b.bookId
+        `;
+        
+        const [rows] = await connection.execute(query, [userId]);
+        connection.end();
+        
+        // 计算进度百分比
+        const booksProgress = rows.map(row => ({
+            bookId: row.bookId,
+            bookTitle: row.bookTitle,
+            totalWords: row.totalWords || 0,
+            learnedWords: row.learnedWords || 0,
+            progress: row.totalWords > 0 
+                ? parseFloat(((row.learnedWords / row.totalWords) * 100).toFixed(2))
+                : 0
+        }));
+        
+        console.log(`查询到用户${userId}的书籍进度：`, booksProgress.length);
+        res.json(booksProgress);
+        
+    } catch (err) {
+        console.error('查询书籍进度失败：', err);
+        res.status(500).json({ success: false, message: '查询失败，请重试' });
+    }
+});
+
+// 获取每日学习统计接口（最近30天）
+app.get('/api/progress/daily', requireLogin, async (req, res) => {
+    const userId = req.session.user.id;
+    
+    try {
+        const connection = await mysql.createConnection(dbConfig);
+        
+        // 按天统计最近30天的学习量
+        const query = `
+            SELECT 
+                DATE(learned_time) as date,
+                COUNT(*) as count
+            FROM user_learned_word
+            WHERE user_id = ? 
+                AND status = 1
+                AND learned_time >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+            GROUP BY DATE(learned_time)
+            ORDER BY date ASC
+        `;
+        
+        const [rows] = await connection.execute(query, [userId]);
+        connection.end();
+        
+        // 格式化日期为 YYYY-MM-DD
+        const dailyStats = rows.map(row => ({
+            date: row.date.toISOString().split('T')[0],
+            count: row.count
+        }));
+        
+        console.log(`查询到用户${userId}的每日学习统计：`, dailyStats.length);
+        res.json(dailyStats);
+        
+    } catch (err) {
+        console.error('查询每日学习统计失败：', err);
+        res.status(500).json({ success: false, message: '查询失败，请重试' });
+    }
+});
