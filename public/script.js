@@ -141,17 +141,30 @@ function renderWord(index) {
     document.getElementById('prevBtn').disabled = index === 0;
     document.getElementById('nextBtn').disabled = index === wordsData.length - 1;
 }
-// 绑定“上一个”按钮事件
+// 绑定"上一个"按钮事件
 document.getElementById('prevBtn').addEventListener('click', () => {
     currentIndex--;
     renderWord(currentIndex);
+    updateUrlWithoutReload(); // 更新 URL 参数
 });
 
-// 绑定“下一个”按钮事件
+// 绑定"下一个"按钮事件
 document.getElementById('nextBtn').addEventListener('click', () => {
     currentIndex++;
     renderWord(currentIndex);
+    updateUrlWithoutReload(); // 更新 URL 参数
 });
+
+// 更新 URL 参数（不刷新页面）
+function updateUrlWithoutReload() {
+    if (!wordsData || wordsData.length === 0) return;
+    
+    const currentWord = wordsData[currentIndex];
+    if (!currentWord) return;
+    
+    const newUrl = `${window.location.pathname}?bookId=${currentBookId}&targetWordId=${currentWord.id}`;
+    window.history.replaceState(null, '', newUrl);
+}
 
 let startX = 0;
 const wordItem = document.getElementById('wordItem');
@@ -171,12 +184,14 @@ wordItem.addEventListener('touchend', (e) => {
         if (currentIndex > 0) {
             currentIndex--;
             renderWord(currentIndex);
+            updateUrlWithoutReload(); // 更新 URL 参数
         }
     } else if (diffX < -50) {
         // 右滑 → 下一个单词
         if (currentIndex < wordsData.length - 1) {
             currentIndex++;
             renderWord(currentIndex);
+            updateUrlWithoutReload(); // 更新 URL 参数
         }
     }
 });
